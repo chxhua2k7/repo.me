@@ -79,6 +79,8 @@ STRINGS = {
         "add_to": "Add to {manager}",
         "copy_url": "Copy",
         "copied": "Copied",
+        "meteors": "Exploding meteors",
+        "theme": "Switch light/dark",
         "open_in_sileo": "Open in Sileo",
         "download_deb": "Download .deb",
         "ok": "Compatible with your iOS {ios}.",
@@ -115,6 +117,8 @@ STRINGS = {
         "add_to": "加入 {manager}",
         "copy_url": "複製",
         "copied": "已複製",
+        "meteors": "炸流星",
+        "theme": "切換深淺主題",
         "open_in_sileo": "在 Sileo 開啟",
         "download_deb": "下載 .deb",
         "ok": "相容你的 iOS {ios}。",
@@ -1337,23 +1341,32 @@ def native_depiction(p: Package) -> dict:
     return depiction
 
 
-def page(title: str, body: str, *, root: str, tint: str, icon: str, lang: str, description: str = "") -> str:
+def page(title: str, body: str, *, root: str, tint: str, icon: str, lang: str, home: str, description: str = "") -> str:
     return f"""<!doctype html>
 <html lang="{esc(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="icon" href="{esc(icon)}">
 <link rel="apple-touch-icon" href="{esc(icon)}">
-<link rel="stylesheet" href="{root}assets/style.css">
-<style>:root {{ --tint: {esc(tint)}; }}</style>
+<link rel="stylesheet" href="{root}assets/ui.css?v=147">
+<link rel="stylesheet" href="{root}assets/style.css?v=2">
+<style>:root {{ --accent: {esc(tint)}; }}</style>
+<script src="{root}assets/theme.js?v=5"></script>
 </head>
-<body>
+<body ontouchstart="">
+<nav class="nav">
+  <a class="home" href="{root or './'}"><img src="{esc(icon)}" alt="" width="32" height="32"><span>{esc(home)}</span></a>
+  <button class="boom" type="button" aria-label="{esc(T["meteors"])}" title="{esc(T["meteors"])}" aria-pressed="false"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 6h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/><path opacity="0.7" d="M6 4h2v2h-2z"/><path opacity="0.5" d="M8 2h2v2h-2z"/><path opacity="0.3" d="M10 0h2v2h-2z"/><path class="off" d="M0 0h2v1h-2zM1 1h2v1h-2zM2 2h2v1h-2zM3 3h2v1h-2zM4 4h2v1h-2zM5 5h2v1h-2zM6 6h2v1h-2zM7 7h2v1h-2zM8 8h2v1h-2zM9 9h2v1h-2zM10 10h2v1h-2z"/></svg></button>
+  <button class="theme" type="button" aria-label="{esc(T["theme"])}"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2zM6 1.5h-2v1h-1.5v1.5h-1v4h1v1.5h1.5v1h2z"/></svg></button>
+</nav>
 {body}
+<script>addEventListener("scroll", () => document.body.style.setProperty("--scroll", scrollY), {{ passive: true }});</script>
 <script src="{root}assets/site.js"></script>
+<script src="{root}assets/marker.js?v=37"></script>
+<script src="{root}assets/portal.js?v=55"></script>
 </body>
 </html>
 """
@@ -1374,18 +1387,18 @@ def web_depiction(p: Package) -> str:
     if p.header:
         parts.append(f'<img class="banner" src="{esc(p.image_url(p.header, "../../"))}" alt="">')
     parts.append('<main class="wrap">')
-    parts.append(f"""<header class="pkg-head">
-  <img class="icon" src="{esc(icon)}" alt="" width="72" height="72">
-  <div>
+    parts.append(f"""<header class="hero">
+  <div class="hero-text">
     <h1>{esc(p.name)}</h1>
     <p class="muted">{esc(p.author)}</p>
   </div>
+  <img class="icon" src="{esc(icon)}" alt="" width="192" height="192">
 </header>""")
     if p.tagline:
         parts.append(f'<p class="tagline">{esc(p.tagline)}</p>')
     parts.append(f"""<div class="actions">
-  <a class="button" href="sileo://package/{esc(p.id)}">{esc(T["open_in_sileo"])}</a>
-  <a class="button secondary" href="../../debs/{esc(p.latest.path.name)}">{esc(T["download_deb"])}</a>
+  <a class="btn" href="sileo://package/{esc(p.id)}">{esc(T["open_in_sileo"])}</a>
+  <a class="btn secondary" href="../../debs/{esc(p.latest.path.name)}">{esc(T["download_deb"])}</a>
 </div>""")
     if p.min_ios or p.max_ios:
         top = p.max_ios or ""
@@ -1425,7 +1438,7 @@ def web_depiction(p: Package) -> str:
     parts.append(footer(cfg))
     parts.append("</main>")
     return page(p.name, "\n".join(parts), root="../../", tint=p.tint, icon=icon,
-                lang=cfg.repo["language"], description=p.tagline)
+                lang=cfg.repo["language"], home=cfg.repo["name"], description=p.tagline)
 
 
 def index_page(cfg: Config, packages: list[Package]) -> str:
@@ -1433,7 +1446,7 @@ def index_page(cfg: Config, packages: list[Package]) -> str:
     url = R["url"]
     variables = cfg.repo_vars()
     description = subst(R["description"], variables, "[repo].description")
-    buttons = "".join(f'<a class="button" href="{esc(link.format(url=url))}">{esc(T["add_to"].format(manager=name))}</a>'
+    buttons = "".join(f'<a class="btn" href="{esc(link.format(url=url))}">{esc(T["add_to"].format(manager=name))}</a>'
                       for name, link in ADD_LINKS)
 
     def icon_of(p: Package) -> str:
@@ -1452,12 +1465,12 @@ def index_page(cfg: Config, packages: list[Package]) -> str:
 </article>""" for e, p in recent)
 
     body = f"""<main class="wrap">
-<header class="repo-head">
-  <img class="icon" src="{esc(R["icon"])}" alt="" width="64" height="64">
-  <div>
+<header class="hero">
+  <div class="hero-text">
     <h1>{esc(R["name"])}</h1>
     <p class="muted">{esc(description)}</p>
   </div>
+  <img class="icon" src="{esc(R["icon"])}" alt="" width="192" height="192">
 </header>
 <div class="add">{buttons}</div>
 <div class="repo-url card"><code>{esc(url)}/</code><button type="button" data-copy="{esc(url)}/" data-copied="{esc(T["copied"])}">{esc(T["copy_url"])}</button></div>
@@ -1466,7 +1479,7 @@ def index_page(cfg: Config, packages: list[Package]) -> str:
 {f'<h2>{esc(T["recent_updates"])}</h2>{updates}' if updates else ""}
 {footer(cfg)}
 </main>"""
-    return page(R["name"], body, root="", tint=R["tint"], icon=R["icon"], lang=R["language"], description=description)
+    return page(R["name"], body, root="", tint=R["tint"], icon=R["icon"], lang=R["language"], home=R["name"], description=description)
 
 
 def featured(packages: list[Package]) -> dict:

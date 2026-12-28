@@ -42,8 +42,9 @@ github = "chxhua2k7/NewTweak"
 
 1. **check**：讀每個插件預設分支的 `control`，版本號在 `debs/` 裡還沒有的，列為要編
 2. **tweak**：在 macOS 上用 Theos 編那些版本（只抓 Makefile 指定的 SDK）
-3. **site**：把編好的 `.deb` commit 進 `debs/`、記到 `debs/builds.json`（哪個 repo、哪個 commit、什麼時候），再用 [`tools/repo.py`](tools/repo.py) 產生整個網站；跟線上一樣就不部署
-4. **deploy**：部署到 GitHub Pages
+3. **record**：把編好的 `.deb` commit 進 `debs/`、記到 `debs/builds.json`（哪個 repo、哪個 commit、什麼時候）
+
+網站架在 Arch 上：它每 15 分鐘看一次 `main`，有新 commit 就用 [`tools/repo.py`](tools/repo.py) 重新產生整個網站（`~/Projects/sites/repo-update.sh`）。
 
 同一個 commit 編失敗只會試一次，push 新的 commit 或手動執行才會再試，不會每 15 分鐘寄一封失敗通知。
 
@@ -178,7 +179,3 @@ python3 -m http.server 8000 --directory _site
 
 - `--offline`：不連網，只用 `.cache/` 裡上次抓到的資料
 - token：有設 `GH_TOKEN` 就用它；沒有的話會用 `gh auth token`，兩者都沒有就用未登入的 API 額度
-
-## 簽署 Release（可選）
-
-到這個 repo 的 Settings › Secrets › Actions 加一個 `GPG_SIGNING_KEY`，內容是 `gpg --armor --export-secret-keys <key>` 的輸出。之後每次部署都會多產生 `Release.gpg` 和 `InRelease`。

@@ -1,7 +1,8 @@
 name: Build & deploy repo
 
 # 插件 repo 不用設任何東西：這裡每 15 分鐘看一次各插件預設分支的 control，
-# 版本號變了就從原始碼編出 .deb、放進 debs/，再重建並部署整個 repo。
+# 版本號變了就從原始碼編出 .deb、放進 debs/。
+# 網頁在 Arch 上：它每 15 分鐘看一次這裡，有新 commit 就重建 repo.y00e.org（~/Projects/sites/repo-update.sh）。
 
 on:
   push:
@@ -103,40 +104,27 @@ jobs:
           name: deb-${{ strategy.job-index }}
           path: out
 
-  site:
+  record:
     needs: [check, tweak]
-    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.builds != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write           # 把新編好的 .deb commit 進 debs/
-    outputs:
-      changed: ${{ steps.compare.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0        # 手動放的 .deb 用 git 紀錄當上架日期
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
 
-      - name: Install Pillow (shrinks screenshots)
-        run: pip install --quiet pillow
-
-      - uses: actions/cache@v6
-        with:
-          path: .cache
-          key: repo-cache-site-${{ github.run_id }}
-          restore-keys: repo-cache-
-
       - uses: actions/download-artifact@v8
-        if: needs.check.outputs.builds != '[]'
         with:
           pattern: deb-*
           path: built
 
       - name: Add new builds to debs/
-        if: needs.check.outputs.builds != '[]'
         run: |
           added=$(python3 tools/repo.py record built/*/)
           if [ -z "$added" ]; then
@@ -148,55 +136,3 @@ jobs:
           git add debs
           git commit -m "Add $added"
           git push || { git pull --rebase origin main && git push; }
-
-      - name: Build site
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 tools/repo.py build --out _site
-
-      # 跟線上的比，一樣就不部署（簽章每次都不同，所以在簽之前比）
-      - id: compare
-        run: |
-          (cd _site && find . -type f | LC_ALL=C sort | xargs sha256sum) | sha256sum | cut -d' ' -f1 > "$RUNNER_TEMP/fingerprint"
-          cp "$RUNNER_TEMP/fingerprint" _site/fingerprint.txt
-          url=$(python3 -c "import tomllib; print(tomllib.load(open('repo.toml', 'rb'))['repo']['url'])")
-          if [ "$(curl -fsSL "$url/fingerprint.txt" 2>/dev/null)" = "$(cat "$RUNNER_TEMP/fingerprint")" ]; then
-            echo "Site unchanged; not deploying."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Sign Release (only when the GPG_SIGNING_KEY secret is set)
-        if: steps.compare.outputs.changed == 'true'
-        env:
-          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
-        run: |
-          if [ -z "$GPG_SIGNING_KEY" ]; then
-            echo "GPG_SIGNING_KEY not set; Release stays unsigned."
-            exit 0
-          fi
-          echo "$GPG_SIGNING_KEY" | gpg --batch --import
-          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/ {print $5; exit}')
-          gpg --batch --yes -abs -u "$key" -o _site/Release.gpg _site/Release
-          gpg --batch --yes --clearsign -u "$key" -o _site/InRelease _site/Release
-
-      - uses: actions/upload-pages-artifact@v5
-        if: steps.compare.outputs.changed == 'true'
-        with:
-          path: _site
-
-  deploy:
-    needs: site
-    # 沒有要編的插件時 tweak 會被略過；不寫 !cancelled() 的話，下游的 job 會跟著被略過
-    if: ${{ !cancelled() && needs.site.result == 'success' && needs.site.outputs.changed == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5

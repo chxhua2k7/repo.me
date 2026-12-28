@@ -1,0 +1,493 @@
+/* 所有網站共用的樣式。每個網站的差異（主色、背景）寫在該頁的 <style>，不要改這個檔。 */
+
+:root {
+  color-scheme: light dark;
+  --accent: #c2410c;
+  --btn: var(--accent);
+  --on-btn: #fff; /* 按鈕上的字 */
+  --mark: color-mix(in srgb, var(--accent) 45%, #fff); /* 標題的螢光筆 */
+  --on-mark: var(--fg);
+  --star: brightness(0.35); /* 淺色模式的星星，數字越小越深 */
+  --tint: color-mix(in srgb, var(--accent) 85%, #000); /* 連結文字 */
+  --bg: color-mix(in srgb, var(--accent) 8%, #fff);
+  --fg: color-mix(in srgb, var(--accent) 16%, #141416);
+  --muted: color-mix(in srgb, var(--accent) 28%, #55555c);
+  --card: color-mix(in srgb, var(--accent) 2%, #fff);
+  --line: color-mix(in srgb, var(--accent) 18%, #fff);
+  --glow: color-mix(in srgb, var(--accent) 24%, transparent);
+  --dot: color-mix(in srgb, var(--accent) 30%, #c4c4c8);
+  --grid: color-mix(in srgb, var(--accent) 18%, #ebebed); /* 線的顏色 */
+  --grid-main: color-mix(in srgb, var(--grid) 60%, transparent); /* 主線實際的濃度，要更淡就調小 */
+  --grid-thin: color-mix(in srgb, var(--grid) 28%, transparent); /* 細線的濃度 */
+  --drift: 0.08; /* 滑動時背景跟著跑多少，上下、左右都用這個；0 = 不動 */
+  --cell: 24px; /* 一格的大小，每 5 格一條主線 */
+  --width: calc(var(--cell) * 29); /* 要是單數格，左右邊緣才會落在兩條線中間，不會壓到線 */
+  --edge: max(16px, 50vw - var(--width) / 2); /* 內容左右兩邊剩多少 */
+  --pad-left: max(16px, env(safe-area-inset-left)); /* 手機橫放時避開瀏海 */
+  --pad-right: max(16px, env(safe-area-inset-right));
+  --bar: calc(var(--cell) * 2.5); /* 導覽列的高度 */
+  --blank: color-mix(in srgb, var(--mark) 55%, var(--card)); /* 照片還沒載入時的底色 */
+}
+/* 視窗越寬，內容越寬，一樣要是單數格 */
+@media (min-width: 840px) { :root { --width: calc(var(--cell) * 33); } }
+@media (min-width: 920px) { :root { --width: calc(var(--cell) * 37); } }
+@media (min-width: 1200px) { :root { --width: calc(var(--cell) * 47); } }
+
+/* 主色是白色或很淺時，在 <html> 加 class="pale"：標題、按鈕、星星、紙改用 --pop，淺色模式的字和線另外加深。
+   :where 讓優先順序跟 :root 一樣，下面的深色設定才蓋得過去 */
+:root:where(.pale) {
+  --pop: #7efc20; /* 上面的字是黑的；想用黑色或深色，class 改成 "pale ink" */
+  --btn: var(--pop);
+  --on-btn: #141416;
+  --mark: var(--btn);
+  --on-mark: var(--on-btn);
+  --star: saturate(4) brightness(0.8) drop-shadow(0 0 0 var(--pop)); /* 影子疊在後面，白底上顏色才夠鮮豔 */
+  --tint: color-mix(in srgb, var(--btn) 50%, #000);
+  --card: color-mix(in srgb, var(--btn) 7%, #fff);
+  --fg: color-mix(in srgb, var(--accent) 6%, #141416);
+  --muted: color-mix(in srgb, var(--accent) 10%, #55555c);
+  --line: color-mix(in srgb, var(--btn) 25%, #d6d6d9);
+  --grid: color-mix(in srgb, var(--accent) 18%, #d6d6d9);
+  --dot: color-mix(in srgb, var(--accent) 18%, #a8a8ad);
+}
+
+:root:where(.ink) { --on-btn: #fff; --star: brightness(0.1); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mark: var(--btn);
+    --on-mark: var(--on-btn);
+    --star: none;
+    --tint: color-mix(in srgb, var(--accent) 50%, #fff);
+    --bg: color-mix(in srgb, var(--accent) 4%, #01030a);
+    --fg: color-mix(in srgb, var(--accent) 8%, #fff);
+    --muted: color-mix(in srgb, var(--accent) 20%, #c4c4ca);
+    --card: color-mix(in srgb, var(--accent) 17%, #151517);
+    --line: color-mix(in srgb, var(--accent) 30%, #1f1f22);
+    --glow: color-mix(in srgb, var(--accent) 36%, transparent);
+    --dot: color-mix(in srgb, var(--accent) 30%, #58585c);
+    --grid: color-mix(in srgb, var(--accent) 22%, #29292c);
+  }
+  :root:where(.pale) {
+    --tint: color-mix(in srgb, var(--btn) 70%, #fff);
+    --card: color-mix(in srgb, var(--btn) 12%, #151517);
+    --line: color-mix(in srgb, var(--btn) 22%, #1f1f22);
+    --grid: color-mix(in srgb, var(--accent) 6%, #29292c);
+  }
+  :root:where(.ink) { --btn: var(--fg); --on-btn: var(--bg); } /* 深色底上看不到深色，黑白對調 */
+}
+
+/* 螢幕比內容窄時，改用螢幕寬度算一格多大，內容一樣剛好是單數格 */
+@media (max-width: 727px) { :root { --cell: calc((100vw - 32px) / 27); } }
+@media (max-width: 480px) { :root { --cell: calc((100vw - 32px) / 15); } }
+
+* { box-sizing: border-box; margin: 0; }
+
+html { background: var(--bg); -webkit-text-size-adjust: 100%; } /* 底色放在 html，網頁以外露出來的地方才不會是白的 */
+
+body {
+  position: relative; /* 讓 .space 跟整頁一樣高 */
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: var(--fg);
+  font: 17px/1.75 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+    "Microsoft JhengHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* 背景滑得比內容慢，做出前後層次。--scroll 由頁面最下面那行 script 更新，沒有它背景就固定不動 */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(100vh + var(--cell) * 5);
+  /* 每移動一個 --loop（一大格，5 格）就繞回來，圖案一樣所以看不出來 */
+  --loop: calc(var(--cell) * 5);
+  transform: translateY(calc(-1 * mod(var(--scroll, 0) * var(--drift) * 1px, var(--loop))));
+  will-change: transform;
+}
+/* 格子的圖案；導覽列的底也用同一份，--y 讓它跟後面的格子對齊 */
+body::before, .nav::after {
+  background-image:
+    linear-gradient(var(--grid-main) 1px, transparent 0),
+    linear-gradient(90deg, var(--grid-main) 1px, transparent 0),
+    linear-gradient(var(--grid-thin) 1px, transparent 0),
+    linear-gradient(90deg, var(--grid-thin) 1px, transparent 0);
+  background-size: calc(var(--cell) * 5) calc(var(--cell) * 5), calc(var(--cell) * 5) calc(var(--cell) * 5),
+    var(--cell) var(--cell), var(--cell) var(--cell);
+  /* 往右移半塊，讓主線通過畫面正中間 */
+  background-position: calc(50% + var(--cell) * 2.5) var(--y, 0px), calc(50% + var(--cell) * 2.5) var(--y, 0px),
+    calc(50% + var(--cell) / 2) var(--y, 0px), calc(50% + var(--cell) / 2) var(--y, 0px);
+}
+/* 網站在 <body> 給 --pan（往右滑幾像素）時，格子改由 portal.js 畫成圖片，手機左右滑才不會卡。text-indent 只是用來把一格的大小傳過去 */
+.grid { position: fixed; z-index: -1; top: 0; color: var(--grid-main); border: 0 solid var(--grid-thin); text-indent: var(--cell); will-change: transform; }
+body.panning:not(.dots, .glow)::before { content: none; }
+body:is(.dots, .glow, .plain) > .grid { display: none; }
+/* 終界傳送門：由 portal.js 畫。星星是亮色，淺色底要壓暗才看得到 */
+.portal { image-rendering: pixelated; position: fixed; z-index: -2; top: 0; left: 0; width: 100%; height: 100vh; color: var(--accent); filter: var(--star); }
+.pale .portal { color: var(--pop); }
+/* 流星和撞到後的碎片：由 portal.js 移動，在最上層但點不到，顏色跟星星一樣 */
+.space { position: absolute; z-index: 9; inset: 0; overflow: hidden; pointer-events: none; }
+.meteor, .spark { position: absolute; aspect-ratio: 1; background: color-mix(in srgb, var(--accent) 45%, #fff); filter: var(--star); }
+.meteor { aspect-ratio: 2; opacity: 0;
+  -webkit-mask: var(--trail) 0 0 / 100% 100% no-repeat; mask: var(--trail) 0 0 / 100% 100% no-repeat; }
+.pale :is(.meteor, .spark) { background: var(--pop); }
+.spark.piece { background: color-mix(in srgb, var(--tint) 45%, var(--card)); filter: none; } /* 被砸下來、飛回來補的那些，跟紙同色系 */
+body:is(.plain, .glow) :is(.portal, .meteor, .sky) { display: none; }
+/* 點和點的距離跟著窗口寬度變：手機約 14px，電腦 1280 寬約 22px，最多 36px。取整數，每一點才會一樣清楚 */
+body.dots::before, .dots .nav::after { --loop: clamp(14px, round(10px + 0.9vw, 1px), 36px); background: radial-gradient(circle, var(--dot) 0.8px, transparent 1.3px) 50% var(--y, 0px) / var(--loop) var(--loop); }
+body.glow::before, .glow .nav::after { background: radial-gradient(70vmax 60vmax at 50% 0, var(--glow), transparent 70%) no-repeat; }
+body.glow::before { transform: none; }
+body.plain::before { content: none; }
+.plain .nav::after { background: none; }
+main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--width) + 32px);
+  margin: 0 auto;
+  padding: calc(var(--cell) * 3.5) var(--pad-right) 16px var(--pad-left);
+}
+
+img { max-width: 100%; height: auto; }
+a { color: var(--tint); }
+:is(.btn, .home, .boom, .theme, .burger, .links a, .slides a) { -webkit-tap-highlight-color: transparent; }
+h1 { font-size: 2.25rem; line-height: 1.2; }
+h2 { font-size: 1.125rem; line-height: 1.4; margin-bottom: 6px; }
+ul, ol { padding-left: 1.2em; }
+.muted { color: var(--muted); }
+small, .small { font-size: 0.875rem; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+
+/* 頁首：沒有方塊，字直接放在背景上，主色給標題和按鈕 */
+.hero {
+  display: flex;
+  flex-wrap: wrap; /* 左邊文字、右邊圖示，放不下時圖示自己掉到下面 */
+  align-items: center;
+  align-content: flex-end;
+  gap: var(--cell) calc(var(--cell) * 2);
+  min-height: calc(var(--cell) * 17);
+  margin-bottom: var(--cell);
+  padding-bottom: calc(var(--cell) * 2);
+}
+.hero-text { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; }
+.hero-text p { width: 0; min-width: 100%; } /* 說明再長也不算進寬度，只有標題太長才會把圖示擠下去 */
+.hero .icon { flex: none; width: clamp(96px, 20vw, 150px); height: auto; aspect-ratio: 1; border: 4px solid #fff; border-radius: 25%; background: #fff; }
+.hero h1 { --out: min(0.3em, var(--edge) - 8px); margin: 0 0 0 calc(-1 * var(--out)); font-size: clamp(3rem, 15vw, 6.5rem); line-height: 1.3; letter-spacing: -0.02em;
+  position: relative; isolation: isolate; text-wrap: balance; padding: 0 0.3em 0 var(--out); color: var(--on-mark); }
+@media (max-width: 480px) { .hero h1 { --out: 0.3em; } }
+/* 螢光筆：--marker 由 marker.js 隨機畫，每行一筆，高度等於整個標題。左邊往外凸 --out，字才會跟下面對齊；旁邊空間不夠就少凸一點，不會被視窗切掉（8px 是捲軸的一半） */
+.hero h1::before, .hero h1 .stop {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--mark);
+  -webkit-mask: var(--marker, linear-gradient(#0000 0 0)) 0 0 / auto 100% no-repeat;
+  mask: var(--marker, linear-gradient(#0000 0 0)) 0 0 / auto 100% no-repeat;
+}
+/* 筆跡還沒畫好時先不顯示，才不會閃一塊純色；瀏覽器關掉 JavaScript 時就用純色底 */
+@media (scripting: none) { :root { --marker: linear-gradient(#000 0 0); } }
+/* 筆跡是半透明的，黑底會把顏色吃暗，先調亮補回來 */
+@media (prefers-color-scheme: dark) { :root:not(.pale) :is(.hero h1, .links b)::before, :root:not(.pale) .hero h1 .stop { filter: brightness(1.2); } }
+.hero p { margin-top: 9px; }
+.hero .btn { margin-top: 18px; }
+.hero .small { color: var(--muted); }
+
+.btn {
+  --side: color-mix(in srgb, var(--btn) 62%, #000); /* 下緣的厚度，顏色跟著這顆按鈕的 --btn */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn);
+  color: var(--on-btn);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  margin-bottom: 4px;
+  box-shadow: 0 4px var(--side);
+}
+.ink .btn { --side: color-mix(in srgb, var(--btn) 60%, #808080); } /* 黑色再加深也看不到，改用灰 */
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px var(--side); }
+
+/* 說明：一張筆記紙，每行字坐在橫線上。行高都是 --row，裡面放圖片的話高度要是 --row 的倍數才會對齊 */
+.paper {
+  --row: 36px;
+  --margin: 48px; /* 左邊直線的位置 */
+  padding: var(--row) 20px var(--row) calc(var(--margin) + 16px);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--tint) 55%, transparent) 0 0) calc(var(--margin) - 1px) 0 / 1px 100% no-repeat,
+    linear-gradient(transparent calc(100% - 1px), var(--line) 0) 0 0 / 100% var(--row), /* 不用 repeating-linear-gradient，舊 iOS 會少畫幾條 */
+    var(--card);
+}
+.paper :is(h2, p, li) { margin: 0; line-height: var(--row); }
+.paper section + section { margin-top: var(--row); }
+.paper :is(ul, ol) { padding: 0; list-style: none; counter-reset: step; }
+.paper li { display: grid; grid-template-columns: 1.7em 1fr; }
+.paper li::before { color: var(--tint); font-weight: 700; }
+.paper ul > li::before { content: "✓"; content: "✓" / ""; } /* 第二個讓螢幕報讀跳過，舊瀏覽器會用第一個 */
+.paper ol > li::before { counter-increment: step; content: counter(step); }
+@media (max-width: 480px) { .paper { --margin: 36px; padding-right: 14px; padding-left: calc(var(--margin) + 12px); } }
+.paper + .paper { margin-top: var(--cell); }
+/* 照片和作品共用：放不下就左右滑到螢幕邊緣，滑鼠可以直接拖（portal.js） */
+.photos, .slides {
+  display: flex;
+  scroll-padding: 0 var(--edge);
+  overflow-x: auto;
+  overscroll-behavior-x: contain; /* 滑到底時不要變成上一頁 */
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+:is(.photos, .slides)::-webkit-scrollbar { display: none; }
+/* 說明的照片：像沖洗出來的照片隨手放在紙下面，歪一點、疊一點（--lean、--drop 由 portal.js 隨機給） */
+.photos { margin: 0 calc(50% - 50vw); padding: 28px var(--edge); }
+.photos img { flex: 0 0 min(260px, 66vw); min-width: 0; aspect-ratio: 3 / 2; border: 7px solid var(--card); border-radius: 3px; box-shadow: 0 0 0 1px var(--line); object-fit: cover; scroll-snap-align: start;
+  background: var(--blank); transform: translateY(var(--drop, 0px)) rotate(var(--lean, -2deg)); }
+.photos img + img { margin-left: -16px; }
+@media (max-width: 839px) { .columns > div:has(> .paper:last-child) + div { margin-top: var(--cell); } }
+/* 視窗夠寬：每一段一排，左邊 1/3 是紙、右邊 2/3 是照片，全部看得到，不用滑。三張一排；一張、兩張、四張時放大一點。沒有照片的話紙佔滿 */
+@media (min-width: 840px) {
+  .columns > div + div { margin-top: calc(var(--cell) * 2); }
+  .columns > div:has(> .photos) { display: grid; grid-template-columns: calc(round(down, var(--width) / 3, var(--cell))) 1fr; gap: calc(var(--cell) * 1.5); align-items: center; }
+  .columns .photos { --n: 3; flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+  .columns .photos:has(> :first-child:is(:nth-last-child(2), :nth-last-child(4))) { --n: 2; }
+  .columns .photos:has(> :only-child) { --n: 1; }
+  .columns .photos img { flex-basis: calc((100% - 16px) / var(--n) + 16px); margin: 0 -16px -10px 0; }
+  .columns .photos img:only-child { flex-basis: 100%; margin: 0; aspect-ratio: 5 / 2; }
+}
+/* 頁首的主圖：每種寬度都是同一張、固定 360px 不縮小（只有手機比它窄時放滿），代替圖示。標題右邊放得下就在右邊，放不下就掉到按鈕下面置中 */
+.hero:has(.cover) .icon { display: none; }
+.hero:has(.cover) { column-gap: var(--cell); }
+.hero .cover { position: relative; display: block; flex: none; width: min(100%, 360px); margin: 0 auto; padding: 0; overflow: visible; }
+.cover img { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 12px; box-shadow: none; transform: none; }
+/* 上面兩段膠帶，長度、歪的角度和兩頭撕開的鋸齒由 portal.js 隨機給。圖還在拼的時候（building，由 portal.js 加上）先不貼 */
+.cover::before, .cover::after { content: ""; position: absolute; z-index: 1; top: -12px; height: 24px; background: color-mix(in srgb, var(--mark) 65%, transparent); pointer-events: none; }
+.cover::before { left: 28px; width: var(--long-1, 76px); clip-path: var(--torn-1); transform: rotate(var(--tilt-1, -4deg)); }
+.cover::after { right: 28px; width: var(--long-2, 76px); clip-path: var(--torn-2); transform: rotate(var(--tilt-2, 3deg)); }
+.building::before, .building::after { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .cover:not(.building)::before, .cover:not(.building)::after { animation: stick 0.18s ease-out backwards; }
+  .cover:not(.building)::after { animation-delay: 0.12s; }
+  @keyframes stick { from { opacity: 0; translate: 0 -10px; } }
+}
+@media (min-width: 840px) { .hero > .icon { width: calc((100% - var(--cell) * 2) / 3); } } /* 沒有主圖時：標題 2/3、圖示 1/3 */
+.photos img[role] { cursor: zoom-in; }
+.zoom { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: color-mix(in srgb, var(--bg) 94%, transparent); cursor: zoom-out; touch-action: pinch-zoom; }
+.zoom[open] { display: grid; place-items: center; }
+.zoom img { width: min(100vw - 32px, (100vh - 160px) * var(--ratio)); border-radius: 4px; background: var(--blank); }
+.photos + .links { margin-top: var(--cell); }
+.paper + .links { margin-top: calc(var(--cell) * 2); }
+
+:is(.photos, .slides).dragging { scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+.dragging, .dragging * { cursor: grabbing !important; }
+/* 左右滑的清單：一排紙卡，滑到螢幕邊緣才切掉；背景由 portal.js 跟著移動 */
+html { overflow-x: clip; } /* 100vw 包含捲軸，電腦上會多出幾像素 */
+.slides {
+  gap: var(--cell);
+  margin: 0 calc(50% - 50vw) calc(var(--cell) * 2);
+  padding: 4px var(--edge) 12px; /* 第一張跟上面的內容對齊 */
+  list-style: none;
+}
+.slides > li { flex: 0 0 min(280px, 76vw); scroll-snap-align: start; }
+.slides a { display: block; height: 100%; padding: 0 0 calc(var(--row) / 2); overflow: hidden; color: inherit; text-decoration: none; }
+.slides img { display: block; width: 100%; height: calc(var(--row) * 4); object-fit: cover; background: var(--blank); }
+.slides :is(h3, p) { padding: 0 14px 0 calc(var(--margin) + 12px); line-height: var(--row); }
+.slides h3 { font-size: 1.125rem; }
+.slides a:is(:hover, :active) { border-color: var(--tint); }
+.slides a:is(:hover, :active) h3 { color: var(--tint); }
+.slides-top { display: flex; align-items: center; margin: calc(var(--cell) * 2) 0 8px; }
+.slides-top h2 { flex: 1; margin: 0; font-size: 1.375rem; }
+
+/* 清單的三種排法，寫在 <ul class="slides ..."> 上，不寫就是滑到螢幕邊緣直接切齊。
+   pixel：滑到邊緣的卡片被一塊一塊吃掉，照片也可以用（class="photos pixel"）。兩邊各 96px 寬的咬痕圖和咬多深（--yl、--yr）由 portal.js 給 */
+.pixel {
+  --mask: var(--left, linear-gradient(#000 0 0)) 0 var(--yl, 0px) / 96px auto repeat-y, var(--right, linear-gradient(#000 0 0)) 100% var(--yr, 0px) / 96px auto repeat-y,
+    linear-gradient(#000 0 0) 50% 0 / calc(100% - 190px) 100% no-repeat; /* 中間多蓋 1px，接縫才不會透出一條線 */
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
+}
+/* fit：跟紙左右對齊，每次停下來都是完整的幾張；標題旁邊的 .count 寫現在看到第幾張 */
+.fit { --edge: 0px; --n: 1; margin-inline: 0; scroll-snap-type: x mandatory; }
+.fit > li { flex-basis: calc((100% - var(--cell) * (var(--n) - 1)) / var(--n)); }
+@media (min-width: 560px) { .fit { --n: 2; } }
+@media (min-width: 840px) { .fit { --n: 3; } }
+.slides-top:not(:has(+ .fit)) .count { display: none; }
+/* wall：電腦上不滑，全部排出來，一排三張；除不盡時前面幾張放大，才不會空一塊。窄的時候照樣左右滑 */
+@media (min-width: 840px) {
+  .columns .photos { -webkit-mask: none; mask: none; } /* 全部排出來時不用滑，也就不用咬 */
+  .wall { --edge: 0px; display: grid; grid-template-columns: repeat(6, 1fr); margin-inline: 0; overflow: visible; }
+  .wall > li { grid-column: span 2; }
+  .wall:has(> :first-child:nth-last-child(3n + 1)) > :nth-child(-n + 4), .wall:has(> :first-child:nth-last-child(3n + 2)) > :nth-child(-n + 2) { grid-column: span 3; }
+}
+
+/* 連結：沒有卡片，字直接寫在背景上，底下畫一筆；滑鼠移過去重寫一次，按下去才塗滿 */
+.links { display: flex; flex-wrap: wrap; gap: 20px 36px; }
+.links a { color: inherit; text-decoration: none; }
+.links b { position: relative; isolation: isolate; display: inline-block; font-size: 1.375rem; line-height: 1.4; }
+.links small { display: block; margin-top: 4px; }
+.links b::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -0.2em 0;
+  height: var(--thin, 0.5em); /* 改這個的話，marker.js 裡 .links b 那段的 0.5 也要改 */
+  background: var(--mark);
+  -webkit-mask: var(--marker, linear-gradient(#0000 0 0)) 0 0 / 100% 100% no-repeat;
+  mask: var(--marker, linear-gradient(#0000 0 0)) 0 0 / 100% 100% no-repeat;
+}
+@media (prefers-color-scheme: dark) { .pale .links { --thin: 0.28em; } } /* 白字碰到亮色會看不清楚，畫細一點 */
+/* --pen：滑過去寫一筆，--fill：點下去塗滿。跟標題一樣的彈簧，用最接近的 cubic-bezier 代替（iOS 16 還不能用 linear()）；導覽列不用彈簧 */
+.links { --pen: 0.5s cubic-bezier(0.25, 0.3, 0.2, 1); --fill: 0.55s cubic-bezier(0.25, 0.3, 0.2, 1); }
+.nav .links { --pen: 0.2s ease-out; --fill: 0.15s ease-out; }
+@media (prefers-reduced-motion: no-preference) { .links b, .links b::before { transition: height var(--fill), opacity 0.15s, color 0.2s; } }
+@media (hover: hover) { /* 手機點完手指離開後還會算 hover，所以只給滑鼠 */
+  .links a:hover b::before { height: var(--thin, 0.5em); opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) { .links a:hover b::before { animation: write var(--pen); transition: height var(--fill); } }
+}
+@keyframes write { /* 從左寫到右，筆頭微斜 */
+  from { clip-path: polygon(-1em 0, 0 0, -0.15em 100%, -1em 100%); }
+  to { clip-path: polygon(-1em 0, calc(100% + 0.15em) 0, 100% 100%, -1em 100%); }
+}
+/* hit 由 marker.js 在點下去時加上，過一下拿掉：點很快時也會塗滿 */
+.links a:is(:active, .hit) b { color: var(--on-mark); }
+.links a:is(:active, .hit) b::before { height: 100%; opacity: 1; }
+
+/* 導覽列：左邊網站名稱、右邊連結，跟內容的左右邊對齊，固定在畫面上面。
+   marker.js 會把目前那一段的連結加上 aria-current（才有筆跡），大標題滑出畫面後加上 class="away"（名稱前面出現小圖示） */
+.nav {
+  position: sticky;
+  z-index: 5; /* 流星是 9，還是在最上層 */
+  top: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: calc(var(--width) + 32px);
+  min-height: var(--bar);
+  margin: 0 auto; /* 上面不能留空隙，不然剛開始滑時會先跟著跑一段才停住 */
+  padding: 0 var(--pad-right) 0 var(--pad-left);
+}
+/* 導覽列的底：重畫一次後面的背景（底色、星星、格子三層）並對齊，看起來就像透明的，但內容從後面經過時會被擋住。
+   在最上面時沒有底，往下滑 24 像素內出現。--scroll 由頁面最下面那行 script 更新，星星由 portal.js 畫 */
+.nav::before, .nav::after, .sky { position: absolute; top: 0; opacity: calc(var(--scroll, 0) / 24); }
+.nav::before, .nav::after { content: ""; right: calc(50% - 50vw); bottom: 0; left: calc(50% - 50vw); }
+.nav::before { z-index: -3; background: var(--bg); }
+.sky { z-index: -2; left: 50%; height: var(--bar); transform: translateX(-50%); image-rendering: pixelated; pointer-events: none; filter: var(--star); }
+.sky.lines { z-index: -1; filter: none; }
+.dots .lines { display: none; }
+.panning:not(.dots, .glow) .nav::after { background-image: none; } /* 改由上面的 .lines 畫 */
+.nav::after {
+  z-index: -1;
+  border-bottom: 1px solid var(--line);
+  --y: calc(var(--scroll, 0) * var(--drift) * -1px);
+}
+.nav a { display: flex; align-items: center; min-height: 44px; }
+.nav .links, .home + button { margin-left: auto; } /* 沒有連結時，按鈕一樣靠右 */
+.nav .links { gap: 0 32px; }
+.nav b { font-size: 1.25rem; }
+.nav .links :where(:not([aria-current])) > b::before { opacity: 0; } /* 不用 height: 0，不然滑過去時會一邊長高一邊寫 */
+.home { position: relative; min-width: 0; padding-right: 42px; color: inherit; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+/* 圖示出現時名稱只是平移 42px（圖示 32 + 間隔 10），不改寬度：iOS 17 的 Safari 不會重算，名稱會變成「網…」 */
+.home img { position: absolute; top: 6px; left: 0; border-radius: 8px; background: #fff; opacity: 0; }
+.away .home img { opacity: 1; }
+.away .home span { transform: translateX(42px); }
+.home span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boom, .theme, .burger { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -10px 0 22px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.burger { display: none; }
+.boom { margin-right: 0; }
+.boom + .theme { margin-left: 0; }
+.boom[aria-pressed="false"] path:not(.off) { opacity: 0.35; }
+.boom[aria-pressed="true"] .off { display: none; }
+body:is(.plain, .glow) .boom { display: none; } /* 這兩種背景沒有流星 */
+@media (prefers-reduced-motion: reduce) { .boom { display: none; } }
+@media (prefers-color-scheme: dark) { .theme svg { transform: scaleX(-1); } }
+@media (scripting: none) { .boom, .theme { display: none; } }
+.wipe { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; text-indent: var(--cell); image-rendering: pixelated; pointer-events: none; } /* 換主題的動畫，由 theme.js 畫；text-indent 只是用來把一格的大小傳過去 */
+/* 連結收進漢堡選單：手機，或連結太多擺不下時，marker.js 會加上 class="small"。打開時導覽列往下長，連結排成對齊的格子，幾欄由 marker.js 算（--cols）。
+   用 display: none 收起來，流星才不會撞到看不見的字 */
+.nav:not(.small) :is(.home, .links) { flex: none; flex-wrap: nowrap; }
+@media (max-width: 480px) { .nav:not(.small) .links { display: none; } } /* marker.js 還沒跑之前先不要閃出來 */
+.small .links { display: none; }
+.small .burger { display: grid; margin: 0 -9px 0 auto; }
+.small :is(.boom, .theme) { margin: 0 4px 0 auto; }
+.small .boom { margin-right: 0; }
+.small .boom + .theme { margin-left: 0; }
+.small .theme + .burger { margin-left: 0; }
+.burger i, .burger i::before, .burger i::after { grid-area: 1 / 1; width: 26px; height: 3px; background: currentColor; }
+.burger i { display: grid; }
+.burger i::before { content: ""; transform: translateY(-8px); }
+.burger i::after { content: ""; transform: translateY(8px); }
+.open .burger i { background: none; }
+.open .burger i::before { transform: rotate(45deg); }
+.open .burger i::after { transform: rotate(-45deg); }
+/* open 是打開，shown 是看得到（打開，加上關閉動畫還沒跑完的時候）。
+   導覽列往下長 --more 那麼高（由 marker.js 量），底、星星、格子一起接著往下 */
+.shown::before, .shown::after, .shown .sky { opacity: 1; }
+.shown::before, .shown::after { bottom: calc(var(--more, 0px) * -1); }
+.shown .sky { height: calc(var(--bar) + var(--more, 0px)); }
+.nav.shown .links { display: grid; grid-template-columns: repeat(var(--cols, 3), max-content); justify-content: space-between; position: absolute; top: 100%; left: 0; right: 0; padding: 0 var(--pad-right) 12px var(--pad-left); }
+.shown:not(.open) .links { pointer-events: none; }
+.small .links a { min-height: 48px; }
+/* 另外兩種，寫在 <nav class="nav full"> 或 "nav side"：一行一個，多到放不下就在選單裡滑 */
+:is(.full, .side).shown { --more: 0px !important; }
+:is(.full, .side).shown .links { display: flex; flex-flow: column; justify-content: flex-start; gap: 0; right: 0; overflow-y: auto; overscroll-behavior: contain; }
+:is(.full, .side).shown .links a { flex: none; min-height: 56px; border-bottom: 1px solid var(--line); }
+:is(.full, .side).shown :is(.home, .boom, .theme, .burger) { touch-action: none; } /* 後面的網頁不要跟著滑，其他的在 marker.js */
+html:has(:is(.full, .side).shown) .spark { visibility: hidden; } /* 打開前砸出來的碎片不要飛過選單 */
+/* 整頁：內容藏起來，背景就是網頁本來的格子和星星 */
+.full.shown .links { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); padding: 8px var(--pad-right) 24px var(--pad-left); }
+.full.shown .links b { font-size: 1.5rem; }
+.full.shown .links a { min-height: 56px; border: 0; } /* 不畫線，會跟背景的格子疊在一起 */
+html:has(.full.open) :is(main, footer) { opacity: 0; visibility: hidden; }
+/* 側欄：從右邊滑出來，後面變暗。變暗的那層是漢堡按鈕的一部分，所以點旁邊就是收起來，不會誤按到後面的東西 */
+.side.shown .links { position: fixed; z-index: 2; top: 0; left: auto; width: min(280px, 75vw); height: 100vh; height: 100dvh; padding: var(--bar) 24px 24px; border-left: 1px solid var(--line); background: var(--bg); }
+.side.shown .burger::before { content: ""; position: fixed; z-index: 1; inset: 0; background: rgb(0 0 0 / 0.5); }
+.side.shown .burger i, .side.shown :is(.boom, .theme) { position: relative; z-index: 3; }
+.nav + main { padding-top: var(--cell); } /* 加起來跟沒有導覽列時一樣高 */
+html:has(.nav) { scroll-padding-top: calc(var(--cell) * 3.5); } /* 跳到某一段時不要被導覽列蓋住 */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.nav) { scroll-behavior: smooth; }
+  .home img { transition: opacity 0.15s; }
+  .home span { transition: transform 0.15s ease-out; }
+  .burger i::before, .burger i::after { transition: transform 0.15s ease-out; }
+  /* 關閉的名字要跟打開的不一樣，不然瀏覽器當成同一個動畫，不會重跑 */
+  .nav.shown:not(.full, .side) { animation: fold 0.2s ease-in forwards; }
+  .nav.open:not(.full, .side) { animation: menu 0.25s ease-out; }
+  .full.shown .links { animation: leave 0.18s ease-in forwards; }
+  .full.open .links { animation: none; }
+  .full.open .links a { animation: rise 0.3s ease-out backwards; } /* 一個接一個上來，每個晚多久由 marker.js 設 */
+  html:has(.full) :is(main, footer) { transition: opacity 0.2s 0.15s, visibility 0s 0.15s; } /* 選單先走，內容再出來 */
+  html:has(.full.open) :is(main, footer) { transition: none; } /* 打開時直接藏：整頁變淡要重畫很大一張，手機會卡到選單的動畫被跳過 */
+  .side.shown .links { animation: out 0.2s ease-in forwards; }
+  .side.open .links { animation: slide 0.25s ease-out; }
+  .side.shown .burger::before { animation: hide 0.2s forwards; }
+  .side.open .burger::before { animation: show 0.2s; }
+  @keyframes menu { from { clip-path: inset(0 -50vw); } to { clip-path: inset(0 -50vw calc(var(--more, 0px) * -1) -50vw); } }
+  @keyframes fold { from { clip-path: inset(0 -50vw calc(var(--more, 0px) * -1) -50vw); } to { clip-path: inset(0 -50vw); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+  @keyframes leave { to { opacity: 0; transform: translateY(-12px); } }
+  @keyframes slide { from { transform: translateX(100%); } }
+  @keyframes out { to { transform: translateX(100%); } }
+  @keyframes show { from { opacity: 0; } }
+  @keyframes hide { to { opacity: 0; } }
+}
+
+footer {
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { transform: none; }
+  .nav::after { --y: 0px; }
+}
