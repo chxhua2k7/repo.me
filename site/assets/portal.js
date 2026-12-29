@@ -398,6 +398,7 @@ function bites(flip) {
   return `url("${sheet.toDataURL()}")`;
 }
 for (const list of document.querySelectorAll(".slides, .photos:not(.cover)")) {
+  if (list.matches(".photos")) list.classList.add("pixel"); // 照片預設就有吞吃，網頁裡不用標
   const count = list.previousElementSibling?.querySelector(".count");
   let gap = 0, last = list.scrollLeft, hunger = 0, way = 1, eating = false, spat = 0, gulped = 0, bitten = []; // hunger：因為在滑而多咬幾格；way：1 是卡片往左走
   // 停下來時左邊只咬卡片外面的空隙，正在看的那張才會完整；手機右邊只露出下一張的一小段，可以咬多一點

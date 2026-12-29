@@ -145,16 +145,10 @@
         nav.classList.toggle("shown", yes || (!still.matches && nav.matches(".shown"))); // 關閉時先留著，動畫跑完才拿掉
         nav.classList.toggle("open", yes);
         burger.setAttribute("aria-expanded", yes);
-        const cover = yes && nav.matches(".full, .side");
-        document.querySelector("main").inert = cover; // 被蓋住的內容不要用 Tab 跑進去
-        menu.style.touchAction = cover && menu.scrollHeight <= menu.clientHeight ? "none" : ""; // 選單自己不用滑時，也不要滑到後面的網頁
+        document.querySelector("main").inert = yes; // 被蓋住的內容不要用 Tab 跑進去
+        menu.style.touchAction = yes && menu.scrollHeight <= menu.clientHeight ? "none" : ""; // 選單自己不用滑時，也不要滑到後面的網頁
         if (!yes) return;
         [...menu.children].forEach((link, i) => link.style.animationDelay = Math.min(i, 9) * 40 + "ms");
-        // 一排放得下幾個，再平均分：6 個是 3 + 3，不是 4 + 2
-        const widest = Math.max(64, ...[...menu.querySelectorAll("b")].map((b) => b.offsetWidth)), count = menu.children.length;
-        const most = Math.max(Math.floor((nav.clientWidth - 32 + 24) / (widest + 24)), 1);
-        nav.style.setProperty("--cols", Math.ceil(count / Math.ceil(count / most)));
-        nav.style.setProperty("--more", menu.offsetHeight + "px");
       };
       // 一排擺不下就收進漢堡；手機一定收
       const phone = matchMedia("(max-width: 480px)");
@@ -168,9 +162,9 @@
         const need = [...nav.querySelectorAll(":scope > :is(.home, .links, .boom, .theme)")].reduce((sum, el) => sum + el.offsetWidth, 32 + 24 + 12); // 兩邊留白、名稱和連結的間隔、按鈕的間隔
         nav.classList.toggle("small", phone.matches || need > nav.clientWidth);
       };
-      nav.addEventListener("animationend", (event) => { if ([nav, menu].includes(event.target) && !nav.matches(".open")) nav.classList.remove("shown"); });
+      nav.addEventListener("animationend", (event) => { if (event.target === menu && !nav.matches(".open")) nav.classList.remove("shown"); });
       nav.addEventListener("wheel", (event) => { // 滑鼠滾輪也不要捲到後面的網頁
-        if (nav.matches(":is(.full, .side).open") && !(menu.contains(event.target) && menu.scrollHeight > menu.clientHeight)) event.preventDefault();
+        if (nav.matches(".open") && !(menu.contains(event.target) && menu.scrollHeight > menu.clientHeight)) event.preventDefault();
       }, { passive: false });
       addEventListener("resize", fit);
       fit();

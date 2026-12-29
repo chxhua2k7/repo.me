@@ -308,7 +308,7 @@ html { overflow-x: clip; } /* 100vw 包含捲軸，電腦上會多出幾像素 *
 .slides-top h2 { flex: 1; margin: 0; font-size: 1.375rem; }
 
 /* 清單的三種排法，寫在 <ul class="slides ..."> 上，不寫就是滑到螢幕邊緣直接切齊。
-   pixel：滑到邊緣的卡片被一塊一塊吃掉，照片也可以用（class="photos pixel"）。兩邊各 96px 寬的咬痕圖和咬多深（--yl、--yr）由 portal.js 給 */
+   pixel：滑到邊緣的卡片被一塊一塊吃掉；照片（.photos）不用寫，portal.js 會自動加上。兩邊各 96px 寬的咬痕圖和咬多深（--yl、--yr）由 portal.js 給 */
 .pixel {
   --mask: var(--left, linear-gradient(#000 0 0)) 0 var(--yl, 0px) / 96px auto repeat-y, var(--right, linear-gradient(#000 0 0)) 100% var(--yr, 0px) / 96px auto repeat-y,
     linear-gradient(#000 0 0) 50% 0 / calc(100% - 190px) 100% no-repeat; /* 中間多蓋 1px，接縫才不會透出一條線 */
@@ -411,7 +411,7 @@ body:is(.plain, .glow) .boom { display: none; } /* 這兩種背景沒有流星 *
 @media (prefers-color-scheme: dark) { .theme svg { transform: scaleX(-1); } }
 @media (scripting: none) { .boom, .theme { display: none; } }
 .wipe { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; text-indent: var(--cell); image-rendering: pixelated; pointer-events: none; } /* 換主題的動畫，由 theme.js 畫；text-indent 只是用來把一格的大小傳過去 */
-/* 連結收進漢堡選單：手機，或連結太多擺不下時，marker.js 會加上 class="small"。打開時導覽列往下長，連結排成對齊的格子，幾欄由 marker.js 算（--cols）。
+/* 連結收進漢堡選單：手機，或連結太多擺不下時，marker.js 會加上 class="small"。打開時是整頁：內容藏起來，背景就是網頁本來的格子和星星，連結一行一個，多到放不下就在選單裡滑。
    用 display: none 收起來，流星才不會撞到看不見的字 */
 .nav:not(.small) :is(.home, .links) { flex: none; flex-wrap: nowrap; }
 @media (max-width: 480px) { .nav:not(.small) .links { display: none; } } /* marker.js 還沒跑之前先不要閃出來 */
@@ -428,29 +428,15 @@ body:is(.plain, .glow) .boom { display: none; } /* 這兩種背景沒有流星 *
 .open .burger i { background: none; }
 .open .burger i::before { transform: rotate(45deg); }
 .open .burger i::after { transform: rotate(-45deg); }
-/* open 是打開，shown 是看得到（打開，加上關閉動畫還沒跑完的時候）。
-   導覽列往下長 --more 那麼高（由 marker.js 量），底、星星、格子一起接著往下 */
+/* open 是打開，shown 是看得到（打開，加上關閉動畫還沒跑完的時候） */
 .shown::before, .shown::after, .shown .sky { opacity: 1; }
-.shown::before, .shown::after { bottom: calc(var(--more, 0px) * -1); }
-.shown .sky { height: calc(var(--bar) + var(--more, 0px)); }
-.nav.shown .links { display: grid; grid-template-columns: repeat(var(--cols, 3), max-content); justify-content: space-between; position: absolute; top: 100%; left: 0; right: 0; padding: 0 var(--pad-right) 12px var(--pad-left); }
+.nav.shown .links { display: flex; flex-flow: column; gap: 0; position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); padding: 8px var(--pad-right) 24px var(--pad-left); overflow-y: auto; overscroll-behavior: contain; }
+.shown .links a { flex: none; min-height: 56px; } /* 不畫線，會跟背景的格子疊在一起 */
+.shown .links b { font-size: 1.5rem; }
 .shown:not(.open) .links { pointer-events: none; }
-.small .links a { min-height: 48px; }
-/* 另外兩種，寫在 <nav class="nav full"> 或 "nav side"：一行一個，多到放不下就在選單裡滑 */
-:is(.full, .side).shown { --more: 0px !important; }
-:is(.full, .side).shown .links { display: flex; flex-flow: column; justify-content: flex-start; gap: 0; right: 0; overflow-y: auto; overscroll-behavior: contain; }
-:is(.full, .side).shown .links a { flex: none; min-height: 56px; border-bottom: 1px solid var(--line); }
-:is(.full, .side).shown :is(.home, .boom, .theme, .burger) { touch-action: none; } /* 後面的網頁不要跟著滑，其他的在 marker.js */
-html:has(:is(.full, .side).shown) .spark { visibility: hidden; } /* 打開前砸出來的碎片不要飛過選單 */
-/* 整頁：內容藏起來，背景就是網頁本來的格子和星星 */
-.full.shown .links { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); padding: 8px var(--pad-right) 24px var(--pad-left); }
-.full.shown .links b { font-size: 1.5rem; }
-.full.shown .links a { min-height: 56px; border: 0; } /* 不畫線，會跟背景的格子疊在一起 */
-html:has(.full.open) :is(main, footer) { opacity: 0; visibility: hidden; }
-/* 側欄：從右邊滑出來，後面變暗。變暗的那層是漢堡按鈕的一部分，所以點旁邊就是收起來，不會誤按到後面的東西 */
-.side.shown .links { position: fixed; z-index: 2; top: 0; left: auto; width: min(280px, 75vw); height: 100vh; height: 100dvh; padding: var(--bar) 24px 24px; border-left: 1px solid var(--line); background: var(--bg); }
-.side.shown .burger::before { content: ""; position: fixed; z-index: 1; inset: 0; background: rgb(0 0 0 / 0.5); }
-.side.shown .burger i, .side.shown :is(.boom, .theme) { position: relative; z-index: 3; }
+.shown :is(.home, .boom, .theme, .burger) { touch-action: none; } /* 後面的網頁不要跟著滑，其他的在 marker.js */
+html:has(.nav.shown) .spark { visibility: hidden; } /* 打開前砸出來的碎片不要飛過選單 */
+html:has(.nav.open) :is(main, footer) { opacity: 0; visibility: hidden; }
 .nav + main { padding-top: var(--cell); } /* 加起來跟沒有導覽列時一樣高 */
 html:has(.nav) { scroll-padding-top: calc(var(--cell) * 3.5); } /* 跳到某一段時不要被導覽列蓋住 */
 @media (prefers-reduced-motion: no-preference) {
@@ -459,25 +445,13 @@ html:has(.nav) { scroll-padding-top: calc(var(--cell) * 3.5); } /* 跳到某一�
   .home span { transition: transform 0.15s ease-out; }
   .burger i::before, .burger i::after { transition: transform 0.15s ease-out; }
   /* 關閉的名字要跟打開的不一樣，不然瀏覽器當成同一個動畫，不會重跑 */
-  .nav.shown:not(.full, .side) { animation: fold 0.2s ease-in forwards; }
-  .nav.open:not(.full, .side) { animation: menu 0.25s ease-out; }
-  .full.shown .links { animation: leave 0.18s ease-in forwards; }
-  .full.open .links { animation: none; }
-  .full.open .links a { animation: rise 0.3s ease-out backwards; } /* 一個接一個上來，每個晚多久由 marker.js 設 */
-  html:has(.full) :is(main, footer) { transition: opacity 0.2s 0.15s, visibility 0s 0.15s; } /* 選單先走，內容再出來 */
-  html:has(.full.open) :is(main, footer) { transition: none; } /* 打開時直接藏：整頁變淡要重畫很大一張，手機會卡到選單的動畫被跳過 */
-  .side.shown .links { animation: out 0.2s ease-in forwards; }
-  .side.open .links { animation: slide 0.25s ease-out; }
-  .side.shown .burger::before { animation: hide 0.2s forwards; }
-  .side.open .burger::before { animation: show 0.2s; }
-  @keyframes menu { from { clip-path: inset(0 -50vw); } to { clip-path: inset(0 -50vw calc(var(--more, 0px) * -1) -50vw); } }
-  @keyframes fold { from { clip-path: inset(0 -50vw calc(var(--more, 0px) * -1) -50vw); } to { clip-path: inset(0 -50vw); } }
+  .shown .links { animation: leave 0.18s ease-in forwards; }
+  .open .links { animation: none; }
+  .open .links a { animation: rise 0.3s ease-out backwards; } /* 一個接一個上來，每個晚多久由 marker.js 設 */
+  html:has(.nav .burger) :is(main, footer) { transition: opacity 0.2s 0.15s, visibility 0s 0.15s; } /* 選單先走，內容再出來 */
+  html:has(.nav.open) :is(main, footer) { transition: none; } /* 打開時直接藏：整頁變淡要重畫很大一張，手機會卡到選單的動畫被跳過 */
   @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
   @keyframes leave { to { opacity: 0; transform: translateY(-12px); } }
-  @keyframes slide { from { transform: translateX(100%); } }
-  @keyframes out { to { transform: translateX(100%); } }
-  @keyframes show { from { opacity: 0; } }
-  @keyframes hide { to { opacity: 0; } }
 }
 
 footer {
