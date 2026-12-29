@@ -1351,7 +1351,7 @@ def page(title: str, body: str, *, root: str, tint: str, icon: str, lang: str, h
 <meta name="description" content="{esc(description)}">
 <link rel="icon" href="{esc(icon)}">
 <link rel="apple-touch-icon" href="{esc(icon)}">
-<link rel="stylesheet" href="{root}assets/ui.css?v=150">
+<link rel="stylesheet" href="{root}assets/ui.css?v=152">
 <link rel="stylesheet" href="{root}assets/style.css?v=2">
 <style>:root {{ --accent: {esc(tint)}; }}</style>
 <script src="{root}assets/theme.js?v=5"></script>
@@ -1365,7 +1365,7 @@ def page(title: str, body: str, *, root: str, tint: str, icon: str, lang: str, h
 {body}
 <script>addEventListener("scroll", () => document.body.style.setProperty("--scroll", scrollY), {{ passive: true }});</script>
 <script src="{root}assets/site.js"></script>
-<script src="{root}assets/marker.js?v=38"></script>
+<script src="{root}assets/marker.js?v=39"></script>
 <script src="{root}assets/portal.js?v=57"></script>
 </body>
 </html>

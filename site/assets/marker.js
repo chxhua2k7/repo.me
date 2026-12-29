@@ -177,3 +177,43 @@
     }
   }
 })();
+
+// 程式碼（class="paper code"）：右上角的複製按鈕，和簡單的語法上色，顏色由 ui.css 給
+// shortcut: 不分語言、只認常見的寫法，遇到特別的語法可能上錯色；真的需要再換 highlight.js
+(() => {
+  const WORDS = new Set(`abstract as async await bool break case catch char class const continue def default del delete do done double echo elif else enum except export extends false fi final finally float fn for foreach from func function global if impl implements import in int interface is lambda let long match mut namespace new nil None not null or and override package pass private protected public pub raise readonly record return self static string struct super switch template then this throw True False true try type typeof undefined use using val var virtual void while with yield`.split(" "));
+  // 照順序：網址（裡面的 // 不是註解）、註解、字串、數字、單字
+  const TOKEN = /(\w+:\/\/[^\s"'`<>]+)|(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*|(?:^|\s)#(?=[\s!]).*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)/gm;
+  for (const block of document.querySelectorAll(".code")) {
+    const code = block.querySelector("pre code");
+    if (!code) continue;
+    const text = code.textContent;
+    if (!code.children.length) { // 自己標過顏色的就不動
+      const parts = [];
+      let at = 0;
+      for (const match of text.matchAll(TOKEN)) {
+        const [all, , comment, string, number, word] = match;
+        const kind = comment ? "note" : string ? "string" : number ? "number" : WORDS.has(word) ? "word" : "";
+        if (!kind) continue;
+        const span = document.createElement("span");
+        span.className = kind;
+        span.textContent = all;
+        parts.push(text.slice(at, match.index), span);
+        at = match.index + all.length;
+      }
+      code.replaceChildren(...parts, text.slice(at));
+    }
+    if (!navigator.clipboard) continue; // 不是 https 的網頁不能複製
+    const button = document.createElement("button");
+    let timer;
+    button.type = "button";
+    button.textContent = "複製";
+    button.setAttribute("aria-live", "polite");
+    button.addEventListener("click", async () => {
+      button.textContent = await navigator.clipboard.writeText(text).then(() => "已複製", () => "複製失敗");
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = "複製"; }, 1500);
+    });
+    code.parentElement.before(button);
+  }
+})();

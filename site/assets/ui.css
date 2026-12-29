@@ -238,6 +238,18 @@ small, .small { font-size: 0.875rem; }
 .paper ol > li::before { counter-increment: step; content: counter(step); }
 @media (max-width: 480px) { .paper { --margin: 36px; padding-right: 14px; padding-left: calc(var(--margin) + 12px); } }
 .paper + .paper { margin-top: var(--cell); }
+/* 程式碼：一張獨立的紙，跟內容一樣寬。太長的行在紙裡面左右滑，不會壓到左邊的直線 */
+.code { --row: 28px; position: relative; margin-top: calc(var(--cell) * 2); }
+.code pre { margin: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; font: 0.9375rem/var(--row) ui-monospace, Menlo, Consolas, monospace; tab-size: 2; -webkit-text-size-adjust: 100%; }
+.code code { font: inherit; }
+.code h2 { padding-right: 5em; } /* 標題太長時不要跑到複製按鈕下面 */
+/* 複製按鈕和上色由 marker.js 加；按鈕的字跟標題同一行 */
+.code button { position: absolute; top: calc(var(--row) * 1.5 - 22px); right: 0; height: 44px; padding: 0 20px; border: 0; background: none; color: var(--tint); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.code .word { color: var(--tint); font-weight: 700; }
+.code .note { color: var(--muted); }
+.code .string { color: color-mix(in srgb, #15803d 85%, var(--fg)); }
+.code .number { color: color-mix(in srgb, #1d4ed8 85%, var(--fg)); }
+@media (prefers-color-scheme: dark) { .code .string { color: #86efac; } .code .number { color: #93c5fd; } }
 /* 照片和作品共用：放不下就左右滑到螢幕邊緣，滑鼠可以直接拖（portal.js） */
 .photos, .slides {
   display: flex;
