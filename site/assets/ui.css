@@ -308,13 +308,8 @@ html { overflow-x: clip; } /* 100vw 包含捲軸，電腦上會多出幾像素 *
 .slides-top h2 { flex: 1; margin: 0; font-size: 1.375rem; }
 
 /* 清單的三種排法，寫在 <ul class="slides ..."> 上，不寫就是滑到螢幕邊緣直接切齊。
-   pixel：滑到邊緣的卡片被一塊一塊吃掉；照片（.photos）不用寫，portal.js 會自動加上。兩邊各 96px 寬的咬痕圖和咬多深（--yl、--yr）由 portal.js 給 */
-.pixel {
-  --mask: var(--left, linear-gradient(#000 0 0)) 0 var(--yl, 0px) / 96px auto repeat-y, var(--right, linear-gradient(#000 0 0)) 100% var(--yr, 0px) / 96px auto repeat-y,
-    linear-gradient(#000 0 0) 50% 0 / calc(100% - 190px) 100% no-repeat; /* 中間多蓋 1px，接縫才不會透出一條線 */
-  -webkit-mask: var(--mask);
-  mask: var(--mask);
-}
+   pixel：滑到邊緣的卡片被一塊一塊吃掉；照片（.photos）不用寫，portal.js 會自動加上。咬痕的形狀（--bite）由 portal.js 給 */
+.pixel { clip-path: var(--bite, none); }
 /* fit：跟紙左右對齊，每次停下來都是完整的幾張；標題旁邊的 .count 寫現在看到第幾張 */
 .fit { --edge: 0px; --n: 1; margin-inline: 0; scroll-snap-type: x mandatory; }
 .fit > li { flex-basis: calc((100% - var(--cell) * (var(--n) - 1)) / var(--n)); }
@@ -323,7 +318,7 @@ html { overflow-x: clip; } /* 100vw 包含捲軸，電腦上會多出幾像素 *
 .slides-top:not(:has(+ .fit)) .count { display: none; }
 /* wall：電腦上不滑，全部排出來，一排三張；除不盡時前面幾張放大，才不會空一塊。窄的時候照樣左右滑 */
 @media (min-width: 840px) {
-  .columns .photos { -webkit-mask: none; mask: none; } /* 全部排出來時不用滑，也就不用咬 */
+  .columns .photos { clip-path: none; } /* 全部排出來時不用滑，也就不用咬 */
   .wall { --edge: 0px; display: grid; grid-template-columns: repeat(6, 1fr); margin-inline: 0; overflow: visible; }
   .wall > li { grid-column: span 2; }
   .wall:has(> :first-child:nth-last-child(3n + 1)) > :nth-child(-n + 4), .wall:has(> :first-child:nth-last-child(3n + 2)) > :nth-child(-n + 2) { grid-column: span 3; }

@@ -378,38 +378,48 @@ const slides = [...document.querySelectorAll(".slides, .photos")];
 let panned; // 清單左右滑了多少。不寫進 <body> 的 --pan：每寫一次整頁樣式都要重算，手機會卡
 const slide = () => { panned = -drift * slides.reduce((sum, list) => sum + list.scrollLeft, 0); };
 if (slides.length) slide();
-// 清單邊緣的咬痕：一格 8px。一張圖上下疊 13 個畫面，第幾個畫面就是最深咬進去幾格（0 = 沒咬），換畫面就像一口一口吃進去
+// 清單邊緣的咬痕：一格 8px，回傳每種深度（0 = 沒咬）每一排留下來的 [第幾格, 幾格]。
+// 用 clip-path 只換形狀；以前用遮罩圖，每換一次深度整排照片都要重畫，Safari 會卡
 const ROWS = 32, DEEP = 12;
-function bites(flip) {
+function bites() {
   const teeth = Array.from({ length: ROWS / 4 }, (_, i) => i % 2 ? between(0, 0.45) : between(0.55, 1)); // 每 4 排一個深淺，中間順順接起來，才會是一塊一塊的缺口
-  const sheet = document.createElement("canvas"), paint = sheet.getContext("2d"), px = 16; // 畫兩倍大才不會糊。用點陣圖：SVG 每換一次深度就要重畫，手機會卡
-  sheet.width = DEEP * px;
-  sheet.height = (DEEP + 1) * ROWS * px;
-  for (let row = 0; row < ROWS; row++) {
-    const i = row >> 2, t = row % 4 / 4, reach = Math.min(0.1 + 0.8 * (teeth[i] * (1 - t) + teeth[(i + 1) % teeth.length] * t) + between(0, 0.2), 1);
-    for (let col = 0; col < DEEP; col++) {
-      const crumb = Math.random(); // 咬痕前面先蛀幾個洞，後面留幾塊還沒吞掉的
-      for (let deep = 0; deep <= DEEP; deep++) {
-        const front = deep * reach, eaten = col < front ? !(col > front * 0.4 && crumb < 0.08) : col < deep && crumb > 0.8;
-        if (!eaten) paint.fillRect((flip ? DEEP - 1 - col : col) * px, (deep * ROWS + row) * px, px, px);
-      }
-    }
-  }
-  return `url("${sheet.toDataURL()}")`;
+  const crumbs = Array.from({ length: ROWS }, (_, row) => {
+    const i = row >> 2, t = row % 4 / 4;
+    return { reach: Math.min(0.1 + 0.8 * (teeth[i] * (1 - t) + teeth[(i + 1) % teeth.length] * t) + between(0, 0.2), 1), cells: Array.from({ length: DEEP }, Math.random) };
+  });
+  return Array.from({ length: DEEP + 1 }, (_, deep) => crumbs.map(({ reach, cells }) => {
+    const runs = [], front = deep * reach;
+    cells.forEach((crumb, col) => { // 咬痕前面先蛀幾個洞，後面留幾塊還沒吞掉的
+      if (col < front ? !(col > front * 0.4 && crumb < 0.08) : col < deep && crumb > 0.8) return;
+      if (runs.length && runs.at(-1)[0] + runs.at(-1)[1] === col) runs.at(-1)[1]++;
+      else runs.push([col, 1]);
+    });
+    return runs;
+  }));
 }
 for (const list of document.querySelectorAll(".slides, .photos:not(.cover)")) {
   if (list.matches(".photos")) list.classList.add("pixel"); // 照片預設就有吞吃，網頁裡不用標
   const count = list.previousElementSibling?.querySelector(".count");
-  let gap = 0, last = list.scrollLeft, hunger = 0, way = 1, eating = false, spat = 0, gulped = 0, bitten = []; // hunger：因為在滑而多咬幾格；way：1 是卡片往左走
-  // 停下來時左邊只咬卡片外面的空隙，正在看的那張才會完整；手機右邊只露出下一張的一小段，可以咬多一點
+  let gap = 0, last = list.scrollLeft, hunger = 0, way = 1, eating = false, spat = 0, gulped = 0, bitten = "", wide = 0, tall = 0; // hunger：因為在滑而多咬幾格；way：1 是卡片往左走
+  const teeth = [bites(), bites()], SEAM = 0.5; // 多蓋半像素，格子之間才沒有縫
+  // 停下來時咬痕要留著：空隙太窄會看不到，所以至少咬左邊 3 格、右邊 4 格；手機照片小，咬少一點
+  const stay = () => innerWidth > 480 ? [Math.max(gap, 3), Math.max(gap, 4)] : [gap, 2];
   const bite = () => {
     const chew = Math.sin(list.scrollLeft / 18) * Math.min(hunger, 1), rest = [list.scrollLeft, list.scrollWidth - list.clientWidth - list.scrollLeft];
-    return [gap, innerWidth > 480 ? gap : 2].map((calm, right) => {
+    const deeps = stay().map((least, right) => {
       const more = (right ? way < 0 : way > 0) ? hunger + chew : hunger * 0.3; // 卡片往哪邊走，就被哪邊吞
-      const deep = Math.round(Math.min(Math.max(calm + more, 0), DEEP - 1, Math.max(rest[right], 0) / 8)); // 滑到底的那一邊不咬
-      if (bitten[right] !== deep) list.style.setProperty(right ? "--yr" : "--yl", `${-(bitten[right] = deep) * ROWS * 8}px`); // 沒變就別寫，重畫咬痕很慢
-      return deep;
+      return Math.round(Math.min(Math.max(gap + more, least), DEEP - 1, Math.max(rest[right], 0) / 8)); // 滑到底的那一邊不咬
     });
+    const now = [...deeps, wide, tall].join();
+    if (now === bitten) return deeps; // 沒變就別寫
+    bitten = now;
+    const side = DEEP * 8;
+    let path = `M${side - SEAM} 0H${wide - side + SEAM}V${tall}H${side - SEAM}z`;
+    for (let y = 0, row = 0; y < tall; y += 8, row = (row + 1) % ROWS) deeps.forEach((deep, right) => {
+      for (const [col, many] of teeth[right][deep][row]) path += `M${right ? wide - (col + many) * 8 : col * 8} ${y}h${many * 8}v${8 + SEAM}h${-many * 8}z`;
+    });
+    list.style.setProperty("--bite", `path("${path}")`);
+    return deeps;
   };
   // 咬一口：噴出碎屑，偶爾有一塊被吸進邊緣
   const swallow = (deep) => {
@@ -444,15 +454,12 @@ for (const list of document.querySelectorAll(".slides, .photos:not(.cover)")) {
   };
   const size = () => {
     gap = Math.min(Math.floor(parseFloat(getComputedStyle(list).scrollPaddingLeft) / 8), 8) - list.matches(".photos"); // 照片是歪的，角會凸出去一點，少咬一格
-    if (list.matches(".pixel") && !list.style.getPropertyValue("--left")) {
-      list.style.setProperty("--left", bites());
-      list.style.setProperty("--right", bites(true));
-    }
+    wide = list.offsetWidth;
+    tall = list.offsetHeight;
     edges();
   };
   list.addEventListener("scroll", edges, { passive: true });
-  addEventListener("resize", size);
-  size();
+  new ResizeObserver(size).observe(list); // 一開始也會跑一次
 }
 for (const list of slides) {
   list.addEventListener("scroll", slide, { passive: true });
